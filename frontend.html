@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mosquito Detection</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; display: flex; justify-content: center; padding: 40px; }
+        .card { background: white; padding: 30px; width: 600px; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); text-align: center; }
+        .controls { margin: 20px 0; }
+        button { padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        #detectBtn { background: #2e7d32; color: white; }
+        #detectBtn:disabled { background: #ccc; cursor: not-allowed; }
+        #resetBtn { background: #444; color: white; margin-left: 10px; }
+        #resultImage { margin-top: 20px; max-width: 100%; border-radius: 8px; border: 1px solid #ddd; display: none; }
+        #status { margin: 15px 0; color: #555; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🦟 Mosquito Detection</h2>
+    <div class="controls">
+        <input type="file" id="fileInput" accept="image/*">
+    </div>
+    <button id="detectBtn">Run Detection</button>
+    <button id="resetBtn">Reset</button>
+
+    <div id="status">Ready. Please upload an image.</div>
+    <img id="resultImage" alt="Annotated Result"/>
+</div>
+
+<script>
+    const fileInput = document.getElementById("fileInput");
+    const detectBtn = document.getElementById("detectBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const resultImage = document.getElementById("resultImage");
+    const statusText = document.getElementById("status");
+
+    detectBtn.onclick = async () => {
+        if (!fileInput.files[0]) {
+            alert("Please select an image first.");
+            return;
+        }
+
+        statusText.innerText = "Processing detection...";
+        detectBtn.disabled = true;
+        resultImage.style.display = "none";
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        try {
+            const response = await fetch("http://127.0.0.1:8000/detect", {
+                method: "POST",
+                body: formData
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.detail || "Server error");
+            }
+
+            // Convert response to a local URL
+            const blob = await response.blob();
+            const imageUrl = URL.createObjectURL(blob);
+
+            resultImage.src = imageUrl;
+            resultImage.style.display = "block";
+            statusText.innerText = "Detection complete!";
+
+        } catch (error) {
+            console.error("Fetch Error:", error);
+            statusText.innerText = "Error: " + error.message;
+        } finally {
+            detectBtn.disabled = false;
+        }
+    };
+
+    resetBtn.onclick = () => {
+        fileInput.value = "";
+        resultImage.style.display = "none";
+        resultImage.src = "";
+        statusText.innerText = "Ready. Please upload an image.";
+    };
+</script>
+
+</body>
+</html>

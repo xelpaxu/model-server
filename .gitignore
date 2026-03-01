@@ -1,0 +1,4 @@
+venv/
+runs/
+annotated_results/
+collected_local_images/
